@@ -21,9 +21,6 @@ DEVICE_PATH := device/sony/lilac
 
 PRODUCT_PLATFORM := yoshino
 
-# lilac uses the Yoshino power service with its legacy display HAL.
-$(call soong_config_set_bool,qtipower,disable_default_service,true)
-
 # The Yoshino vendor stack exposes a HIDL gralloc 2.1 mapper.
 $(call soong_config_set_bool,libui,legacy_gralloc,true)
 
@@ -52,7 +49,6 @@ ifeq ($(TARGET_PRODUCT),lineage_lilac)
     endif
     # aconfig initializes before userdata is available on legacy lilac.
     BOARD_ROOT_EXTRA_FOLDERS += metadata/aconfig
-    BOARD_KERNEL_CMDLINE += androidboot.lilac_aconfig_tmpfs=1
     PRODUCT_PRIVATE_SEPOLICY_DIRS += device/sony/lilac/sepolicy/private
     BOARD_VENDOR_SEPOLICY_DIRS += device/sony/lilac/sepolicy/vendor
 endif

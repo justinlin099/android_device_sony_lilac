@@ -72,6 +72,10 @@ PRODUCT_ENFORCE_RRO_EXCLUDED_OVERLAYS += \
 ### POWER
 TARGET_USE_CUSTOM_POWERHINT := true
 
+# The Yoshino Power HAL is selected above. The Qualcomm default needs a
+# display AIDL revision absent from the Sony vendor interfaces.
+PRODUCT_SOURCE_ROOT_DIRS += -vendor/qcom/opensource/power
+
 include $(DEVICE_PATH)/device/*.mk
 
 PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
