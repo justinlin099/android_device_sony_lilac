@@ -19,6 +19,8 @@ TARGET_SCREEN_WIDTH := 720
 TARGET_BOOTANIMATION_HALF_RES := true
 
 ### LINEAGE
+# The optional Pixel wallpaper bundles exceed lilac's system image budget.
+TARGET_INCLUDE_LIVE_WALLPAPERS ?= false
 $(call inherit-product, vendor/lineage/config/common_full_phone.mk)
 
 ## Device identifier. This must come after all inclusions
