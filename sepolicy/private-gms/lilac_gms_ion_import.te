@@ -1,0 +1,3 @@
+# The bundled Google apps need the same restricted dma-buf import endpoint.
+allow { priv_app_36 gmscore_app } lilac_ion_import_device:chr_file { getattr open read ioctl };
+allowxperm { priv_app_36 gmscore_app } lilac_ion_import_device:chr_file ioctl { 0x4901 0x4905 };

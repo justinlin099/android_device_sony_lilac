@@ -49,7 +49,10 @@ ifeq ($(TARGET_PRODUCT),lineage_lilac)
     endif
     # aconfig initializes before userdata is available on legacy lilac.
     BOARD_ROOT_EXTRA_FOLDERS += metadata/aconfig
-    PRODUCT_PRIVATE_SEPOLICY_DIRS += device/sony/lilac/sepolicy/private
+    PRODUCT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/private
+    ifeq ($(WITH_GMS),true)
+        PRODUCT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/private-gms
+    endif
     BOARD_VENDOR_SEPOLICY_DIRS += device/sony/lilac/sepolicy/vendor
 endif
 BOARD_KERNEL_CMDLINE += androidboot.hardware=lilac

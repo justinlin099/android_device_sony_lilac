@@ -38,6 +38,11 @@ PRODUCT_COPY_FILES += \
 
 PRODUCT_PACKAGES += lilac_framework_compatibility_matrix.5.xml
 
+# Some ROMs still provide this legacy HIDL interface in hardware/interfaces.
+ifneq ($(wildcard hardware/interfaces/light/2.0/Android.bp),)
+PRODUCT_SOURCE_ROOT_DIRS += -$(DEVICE_PATH)/hidl/light
+endif
+
 # Shared libraries required by the existing Sony HAL binaries.
 PRODUCT_PACKAGES += \
     android.hardware.light@2.0.vendor \
