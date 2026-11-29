@@ -1,0 +1,9 @@
+diff --git a/config/BoardConfigKernel.mk b/config/BoardConfigKernel.mk
+--- a/config/BoardConfigKernel.mk
++++ b/config/BoardConfigKernel.mk
+@@ -197,4 +197,3 @@
+-OUT_DIR_PREFIX := $(shell echo $(OUT_DIR) | sed -e 's|/target/.*$$||g')
+ KERNEL_BUILD_OUT_PREFIX :=
+-ifeq ($(OUT_DIR_PREFIX),out)
++ifeq ($(filter /%,$(OUT_DIR)),)
+     KERNEL_BUILD_OUT_PREFIX := $(BUILD_TOP)/

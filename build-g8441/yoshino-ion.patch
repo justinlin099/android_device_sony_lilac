@@ -1,0 +1,10 @@
+diff --git a/BoardConfigPlatform.mk b/BoardConfigPlatform.mk
+--- a/BoardConfigPlatform.mk
++++ b/BoardConfigPlatform.mk
+@@ -86,3 +86,6 @@
+ TARGET_USES_ION := true
+ TARGET_USES_NEW_ION_API := true
++ifeq ($(TARGET_PRODUCT),lineage_lilac)
++    $(call soong_config_set_bool,libion,legacy_impl,true)
++endif
+ 

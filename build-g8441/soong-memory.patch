@@ -1,0 +1,15 @@
+diff --git a/ui/build/soong.go b/ui/build/soong.go
+--- a/ui/build/soong.go
++++ b/ui/build/soong.go
+@@ -215,6 +215,11 @@
+ 
+ 	commonArgs = append(commonArgs, "-l", filepath.Join(pb.config.FileListDir(), "Android.bp.list"))
+ 	invocationEnv := make(map[string]string)
++	// The graph generator runs with env -i. Forward the requested Go memory
++	// budget to that process when building inside a memory-limited container.
++	if gib, err := strconv.ParseUint(os.Getenv("SOONG_GO_MEMORY_LIMIT_GIB"), 10, 16); err == nil && gib > 0 {
++		invocationEnv["GOMEMLIMIT"] = fmt.Sprintf("%dGiB", gib)
++	}
+ 	if pb.debugPort != "" {
+ 		//debug mode
+ 		commonArgs = append(commonArgs, "--delve_listen", pb.debugPort,

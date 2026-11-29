@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+set -eo pipefail
+recipe=$(cd "$(dirname "$0")" && pwd -P)
+device=device/sony/lilac
+base=f16d43e5c6709c36a7ce0885b2089bde29a65dff
+test "$(git -C "$device" rev-parse HEAD)" = "$base"
+cmp "$recipe/manifest.xml" .repo/manifests/default.xml
+test "$(git -C kernel/sony/msm8998/KernelSU-Next rev-parse HEAD)" = 465490a26667ba4cf00b3be975a7e28e53978829
+
+export WITH_GMS=true WITH_KSU=true TARGET_UNOFFICIAL_BUILD_ID=GMS-KSU OUT_DIR=out/user
+export JOBS="${JOBS:-6}"
+export SOONG_GO_MEMORY_LIMIT_GIB="${SOONG_GO_MEMORY_LIMIT_GIB:-36}"
+if [[ ! "$SOONG_GO_MEMORY_LIMIT_GIB" =~ ^[1-9][0-9]{0,3}$ ]]; then
+    echo "SOONG_GO_MEMORY_LIMIT_GIB must be a whole number from 1 to 9999." >&2
+    exit 1
+fi
+unset USE_CCACHE CCACHE_EXEC CCACHE_DIR CCACHE_SIZE WITH_MICROG KSU_ENABLED
+
+apply_patch() {
+    local project="$1" patch="$2"
+    if git -C "$project" apply --reverse --check "$patch" 2>/dev/null; then
+        return 0
+    fi
+    git -C "$project" apply --check "$patch"
+    git -C "$project" apply "$patch"
+}
+
+# Apply the exact, independent changes from device PRs #1, #2 and #3.
+pr_patch=$(mktemp)
+trap 'rm -f "$pr_patch"' EXIT
+for commit in 6b4a15277025b34735e2e32ca801ff21b3093e01 \
+              4b27550adc44ad80936d4d74b8c154232c15eade \
+              074c6848d4f5d3bb31136014230d8b2fc10b8667; do
+    if ! git -C "$device" cat-file -e "$commit^{commit}" 2>/dev/null; then
+        git -C "$device" fetch --depth=1 --no-tags https://github.com/justinlin099/android_device_sony_lilac.git "$commit"
+    fi
+    test "$(git -C "$device" cat-file -p "$commit" | sed -n 's/^parent //p')" = "$base"
+    git -C "$device" diff --binary "$base" "$commit" > "$pr_patch"
+    apply_patch "$device" "$pr_patch"
+done
+
+apply_patch "$device" "$recipe/device-lilac.patch"
+apply_patch device/sony/yoshino-common "$recipe/yoshino-ion.patch"
+apply_patch vendor/gapps "$recipe/mindthegapps.patch"
+apply_patch system/vold "$recipe/vold-legacy-fscrypt.patch"
+apply_patch system/vold "$recipe/vold-optional-metadata.patch"
+apply_patch vendor/qcom/opensource/power "$recipe/qti-power.patch"
+apply_patch hardware/qcom-caf/msm8998/media "$recipe/media-namespace.patch"
+apply_patch vendor/lineage "$recipe/kernel-out.patch"
+apply_patch build/soong "$recipe/soong-memory.patch"
+bash "$recipe/toolchains.sh"
+python3 "$recipe/prepare-uapi.py"
+
+set +o pipefail
+if ! { source build/envsetup.sh && lunch lineage_lilac cp2a user; }; then
+    exit 1
+fi
+set -o pipefail
+test "$TARGET_PRODUCT/$TARGET_RELEASE/$TARGET_BUILD_VARIANT" = lineage_lilac/cp2a/user
+parameters="$ANDROID_PRODUCT_OUT/g8441-build-parameters.txt"
+mkdir -p "$ANDROID_PRODUCT_OUT"
+build/soong/soong_ui.bash --dumpvars-mode \
+    --vars='WITH_GMS WITH_KSU LINEAGE_VERSION TARGET_PRODUCT TARGET_BUILD_VARIANT TARGET_ARCH TARGET_2ND_ARCH TARGET_BOARD_PLATFORM TARGET_KERNEL_CONFIG TARGET_KERNEL_CLANG_VERSION TARGET_KERNEL_ADDITIONAL_FLAGS PLATFORM_SECURITY_PATCH VENDOR_SECURITY_PATCH' | tee "$parameters"
+grep -Fxq "WITH_GMS='true'" "$parameters"
+grep -Fxq "WITH_KSU='true'" "$parameters"
+grep -Eq "^TARGET_KERNEL_ADDITIONAL_FLAGS='.*CROSS_COMPILE_ARM32=.*CONFIG_KSU=y" "$parameters"
+version=$(sed -n "s/^LINEAGE_VERSION='\([^']*\)'$/\1/p" "$parameters")
+[[ "$version" == 24.0-*-UNOFFICIAL-GMS-KSU-lilac ]]
+
+headers="$OUT_DIR/soong/.intermediates/vendor/lineage/build/soong/generated_kernel_includes/gen"
+m -j"$JOBS" "$headers/.dummy_dep" "$OUT_DIR"/target/product/lilac/vendor/{lib,lib64}/libOmx{Venc,Vdec}.so LilacGooglePlayServices
+test -s "$headers/usr/include/linux/msm_mdp.h"
+test -s "$headers/usr/include/media/msm_vidc.h"
+m -j"$JOBS" bacon recoveryimage
+product="$ANDROID_PRODUCT_OUT"
+images="$product/obj/PACKAGING/target_files_intermediates/${TARGET_PRODUCT}-target_files/IMAGES"
+ota="$product/lineage-$version.zip"
+unzip -tq "$ota"
+for image in boot recovery; do
+    test "$(head -c 8 "$images/$image.img")" = 'ANDROID!'
+done
+unzip -p "$ota" boot.img | cmp - "$images/boot.img"
+PATH="$PATH:$(pwd -P)/prebuilts/build-tools/linux-x86/bin" \
+    python3 "$recipe/verify-ota.py" "$ota" --gms-ksu-tools "$(pwd -P)/$OUT_DIR/host/linux-x86/bin" \
+    --expected-vold-sha256 "$(sha256sum "$product/system/bin/vold" | cut -d' ' -f1)" \
+    --expected-bpf-init "$device/config/init.lilac-bpf-compat.rc"
+(
+    cd "$product"
+    sha256sum "lineage-$version.zip" "${images#"$product"/}/boot.img" "${images#"$product"/}/recovery.img" | tee g8441-SHA256SUMS
+)
