@@ -61,6 +61,15 @@ PRODUCT_PACKAGES += android.hardware.health-service.lilac
 # Codec2 uses the standard system heap for linear buffers on the 4.4 kernel.
 PRODUCT_SYSTEM_PROPERTIES += debug.c2.use_dmabufheaps=1
 
+# Android 17 updater clients use their own versioned feeds and select a feed per model.
+lilac_ota_file := $(if $(filter lineage_lilac_dcm,$(TARGET_PRODUCT)),lilac_dcm,lilac)$(if $(filter true,$(WITH_KSU)),_ksu).json
+lilac_ota_base := https://justinlin099.github.io/Justin-Android-Release/ota
+ifneq ($(wildcard vendor/lineage/config/evolution.mk),)
+PRODUCT_SYSTEM_PROPERTIES += evolution.updater.uri=$(lilac_ota_base)/Evo/a17/$(lilac_ota_file)
+else
+PRODUCT_SYSTEM_PROPERTIES += lineage.updater.uri=$(lilac_ota_base)/LineageOS/a17/$(lilac_ota_file)
+endif
+
 # Keep CPU-readable Main10 HEVC output in the requested linear format.
 PRODUCT_VENDOR_PROPERTIES += vendor.vidc.dec.dither_linear=true
 

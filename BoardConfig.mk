@@ -42,7 +42,9 @@ ifeq ($(TARGET_PRODUCT),lineage_lilac)
     # Keep the ramdisk beyond the arm64 kernel image reservation when
     # starting the kernel through the bootloader's temporary boot path.
     BOARD_MKBOOTIMG_ARGS += --ramdisk_offset 0x04000000
+endif
 
+ifneq ($(filter lineage_lilac lineage_lilac_dcm,$(TARGET_PRODUCT)),)
     # Allow a temporary userdebug build to collect complete SELinux denials.
     ifneq ($(WITH_LILAC_PERMISSIVE_BRINGUP):$(TARGET_BUILD_VARIANT),true:userdebug)
         BOARD_KERNEL_CMDLINE := $(filter-out androidboot.selinux=permissive,$(BOARD_KERNEL_CMDLINE))
@@ -84,6 +86,6 @@ endif
 # The 4.4 module signing tool needs OpenSSL CMS for SHA-512 signatures.
 TARGET_KERNEL_ADDITIONAL_FLAGS += KBUILD_SIGN_FILE_HOSTCC=/usr/bin/cc
 
-ifeq ($(TARGET_PRODUCT),lineage_lilac)
+ifneq ($(filter lineage_lilac lineage_lilac_dcm,$(TARGET_PRODUCT)),)
     TARGET_KERNEL_ADDITIONAL_FLAGS += PAHOLE=$(abspath prebuilts/kernel-build-tools/linux-x86/bin/pahole)
 endif

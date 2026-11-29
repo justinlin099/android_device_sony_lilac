@@ -1,4 +1,4 @@
-# G8441 has no persistent metadata partition. aconfig must be ready before userdata.
+# lilac has no persistent metadata partition. aconfig must be ready before userdata.
 on early-init
     mount tmpfs tmpfs /metadata/aconfig nodev noexec nosuid mode=0775,uid=0,gid=1000
     restorecon /metadata/aconfig
