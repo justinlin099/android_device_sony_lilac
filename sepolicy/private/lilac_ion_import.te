@@ -7,6 +7,8 @@ allow {
     permissioncontroller_app
     mediaprovider
     platform_app_36
+    priv_app_36
+    gmscore_app
     radio
     updater_app
     shell
@@ -17,6 +19,8 @@ allowxperm {
     permissioncontroller_app
     mediaprovider
     platform_app_36
+    priv_app_36
+    gmscore_app
     radio
     updater_app
     shell
