@@ -2,9 +2,25 @@
 set -eo pipefail
 recipe=$(cd "$(dirname "$0")" && pwd -P)
 device=device/sony/lilac
-base=f16d43e5c6709c36a7ce0885b2089bde29a65dff
-test "$(git -C "$device" rev-parse HEAD)" = "$base"
-cmp "$recipe/manifest.xml" .repo/manifests/default.xml
+maintainer_report=$(python3 "$recipe/check-maintainer.py" "$recipe/manifest.xml")
+printf '%s\n' "$maintainer_report"
+if ! cmp -s "$recipe/manifest.xml" .repo/manifests/default.xml; then
+    # A checkout using local manifests can resolve to the same pinned projects.
+    python3 - "$recipe/manifest.xml" <<'PY'
+from pathlib import Path
+import subprocess
+import sys
+from xml.etree import ElementTree
+
+def projects(xml):
+    return sorted((p.get("path", p.attrib["name"]), p.attrib["name"], p.attrib["revision"])
+                  for p in ElementTree.fromstring(xml).findall("project"))
+
+resolved = subprocess.check_output([".repo/repo/repo", "manifest", "-r", "-o", "-"])
+if projects(resolved) != projects(Path(sys.argv[1]).read_bytes()):
+    raise SystemExit("Checkout revisions differ from the pinned G8441 manifest")
+PY
+fi
 test "$(git -C kernel/sony/msm8998/KernelSU-Next rev-parse HEAD)" = 465490a26667ba4cf00b3be975a7e28e53978829
 
 export WITH_GMS=true WITH_KSU=true TARGET_UNOFFICIAL_BUILD_ID=GMS-KSU OUT_DIR=out/user
@@ -25,17 +41,20 @@ apply_patch() {
     git -C "$project" apply "$patch"
 }
 
-# Apply the exact, independent changes from device PRs #1, #2 and #3.
+# PRs #1 and #3 share an earlier parent. The current device tree supplies the GApps ION policy.
+fix_base=f16d43e5c6709c36a7ce0885b2089bde29a65dff
+if ! git -C "$device" cat-file -e "$fix_base^{commit}" 2>/dev/null; then
+    git -C "$device" fetch --depth=1 --no-tags https://github.com/justinlin099/android_device_sony_lilac.git "$fix_base"
+fi
 pr_patch=$(mktemp)
 trap 'rm -f "$pr_patch"' EXIT
 for commit in 6b4a15277025b34735e2e32ca801ff21b3093e01 \
-              4b27550adc44ad80936d4d74b8c154232c15eade \
               074c6848d4f5d3bb31136014230d8b2fc10b8667; do
     if ! git -C "$device" cat-file -e "$commit^{commit}" 2>/dev/null; then
         git -C "$device" fetch --depth=1 --no-tags https://github.com/justinlin099/android_device_sony_lilac.git "$commit"
     fi
-    test "$(git -C "$device" cat-file -p "$commit" | sed -n 's/^parent //p')" = "$base"
-    git -C "$device" diff --binary "$base" "$commit" > "$pr_patch"
+    test "$(git -C "$device" cat-file -p "$commit" | sed -n 's/^parent //p')" = "$fix_base"
+    git -C "$device" diff --binary "$fix_base" "$commit" > "$pr_patch"
     apply_patch "$device" "$pr_patch"
 done
 
@@ -45,8 +64,10 @@ apply_patch vendor/gapps "$recipe/mindthegapps.patch"
 apply_patch system/vold "$recipe/vold-legacy-fscrypt.patch"
 apply_patch system/vold "$recipe/vold-optional-metadata.patch"
 apply_patch vendor/qcom/opensource/power "$recipe/qti-power.patch"
-apply_patch hardware/qcom-caf/msm8998/media "$recipe/media-namespace.patch"
 apply_patch vendor/lineage "$recipe/kernel-out.patch"
+apply_patch vendor/lineage "$recipe/settings-version.patch"
+apply_patch kernel/sony/msm8998 "$recipe/kernel-localversion.patch"
+apply_patch build/soong "$recipe/build-number.patch"
 apply_patch build/soong "$recipe/soong-memory.patch"
 bash "$recipe/toolchains.sh"
 python3 "$recipe/prepare-uapi.py"
@@ -61,11 +82,13 @@ parameters="$ANDROID_PRODUCT_OUT/g8441-build-parameters.txt"
 mkdir -p "$ANDROID_PRODUCT_OUT"
 build/soong/soong_ui.bash --dumpvars-mode \
     --vars='WITH_GMS WITH_KSU LINEAGE_VERSION TARGET_PRODUCT TARGET_BUILD_VARIANT TARGET_ARCH TARGET_2ND_ARCH TARGET_BOARD_PLATFORM TARGET_KERNEL_CONFIG TARGET_KERNEL_CLANG_VERSION TARGET_KERNEL_ADDITIONAL_FLAGS PLATFORM_SECURITY_PATCH VENDOR_SECURITY_PATCH' | tee "$parameters"
+printf '%s\n' "$maintainer_report" >> "$parameters"
 grep -Fxq "WITH_GMS='true'" "$parameters"
 grep -Fxq "WITH_KSU='true'" "$parameters"
 grep -Eq "^TARGET_KERNEL_ADDITIONAL_FLAGS='.*CROSS_COMPILE_ARM32=.*CONFIG_KSU=y" "$parameters"
 version=$(sed -n "s/^LINEAGE_VERSION='\([^']*\)'$/\1/p" "$parameters")
-[[ "$version" == 24.0-*-UNOFFICIAL-GMS-KSU-lilac ]]
+[[ "$version" =~ ^(24\.0-[0-9]{8})(_[0-9]{6})?-UNOFFICIAL-GMS-KSU-lilac$ ]]
+settings_version=${BASH_REMATCH[1]}
 
 headers="$OUT_DIR/soong/.intermediates/vendor/lineage/build/soong/generated_kernel_includes/gen"
 m -j"$JOBS" "$headers/.dummy_dep" "$OUT_DIR"/target/product/lilac/vendor/{lib,lib64}/libOmx{Venc,Vdec}.so LilacGooglePlayServices
@@ -73,6 +96,14 @@ test -s "$headers/usr/include/linux/msm_mdp.h"
 test -s "$headers/usr/include/media/msm_vidc.h"
 m -j"$JOBS" bacon recoveryimage
 product="$ANDROID_PRODUCT_OUT"
+for prop in ro.lineage.version ro.lineage.display.version; do
+    grep -Fx "$prop=$settings_version" "$product/system/product/etc/build.prop"
+done
+grep -Fx '4.4.302' "$product/obj/KERNEL_OBJ/include/config/kernel.release"
+build_id=$(sed -n 's/^ro.build.id=//p' "$product/system/build.prop")
+build_number=$(sed -n 's/^ro.build.version.incremental=//p' "$product/system/build.prop")
+display_id=$(sed -n 's/^ro.build.display.id=//p' "$product/system/build.prop")
+[[ -n "$build_id" && -n "$build_number" && ( "$display_id" == "$build_id" || "$display_id" == "$build_id.$build_number" ) ]]
 images="$product/obj/PACKAGING/target_files_intermediates/${TARGET_PRODUCT}-target_files/IMAGES"
 ota="$product/lineage-$version.zip"
 unzip -tq "$ota"

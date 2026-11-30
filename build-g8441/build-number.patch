@@ -1,0 +1,22 @@
+diff --git a/scripts/gen_build_prop.py b/scripts/gen_build_prop.py
+--- a/scripts/gen_build_prop.py
++++ b/scripts/gen_build_prop.py
+@@ -224,11 +224,15 @@ def generate_build_info(args):
+     # User builds should show:
+     # release build number or branch.buld_number non-release builds
+ 
++    display_id = config["BuildId"]
+     # Dev. branches should have DISPLAY_BUILD_NUMBER set
+     if config["DisplayBuildNumber"]:
+-      print(f"ro.build.display.id?={config['BuildId']}.{config['BuildNumber']} {config['BuildKeys']}")
+-    else:
+-      print(f"ro.build.display.id?={config['BuildId']} {config['BuildKeys']}")
++      display_id += f".{config['BuildNumber']}"
++    if (config["DeviceProduct"], config["BuildVariant"], config["BuildKeys"]) != (
++        "lineage_lilac", "user", "test-keys"
++    ):
++      display_id += f" {config['BuildKeys']}"
++    print(f"ro.build.display.id?={display_id}")
+   else:
+     # Non-user builds should show detailed build information (See build desc above)
+     print(f"ro.build.display.id?={config['LineageDesc']}")

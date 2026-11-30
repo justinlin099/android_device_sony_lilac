@@ -1,0 +1,12 @@
+diff --git a/arch/arm64/configs/lineage-msm8998-yoshino-lilac_defconfig b/arch/arm64/configs/lineage-msm8998-yoshino-lilac_defconfig
+--- a/arch/arm64/configs/lineage-msm8998-yoshino-lilac_defconfig
++++ b/arch/arm64/configs/lineage-msm8998-yoshino-lilac_defconfig
+@@ -47,7 +47,7 @@
+ CONFIG_INIT_ENV_ARG_LIMIT=32
+ CONFIG_CROSS_COMPILE=""
+ # CONFIG_COMPILE_TEST is not set
+-CONFIG_LOCALVERSION="-JustinLin099"
++CONFIG_LOCALVERSION=""
+ # CONFIG_LOCALVERSION_AUTO is not set
+ CONFIG_DEFAULT_HOSTNAME="lilac"
+ CONFIG_SWAP=y

@@ -344,8 +344,8 @@
   <project name="device/google/sdv_display_safety" remote="aosp" revision="0971a46741bd2931c8c506e0afe950348af7c1d4" upstream="refs/tags/android-17.0.0_r1" dest-branch="refs/tags/android-17.0.0_r1" groups="pdk,swcar" clone-depth="1"/>
   <project name="device/google/trout" remote="aosp" revision="26ebd2c5706f28ec3a925b3b7f133a7b575abded" upstream="refs/tags/android-17.0.0_r1" dest-branch="refs/tags/android-17.0.0_r1" groups="device,pdk" clone-depth="1"/>
   <project name="device/sample" remote="aosp" revision="035858697891c2e1079255ef33656663618037a1" upstream="refs/tags/android-17.0.0_r1" dest-branch="refs/tags/android-17.0.0_r1" groups="pdk"/>
-  <project name="justinlin099/android_device_sony_lilac" path="device/sony/lilac" revision="f16d43e5c6709c36a7ce0885b2089bde29a65dff" upstream="refs/heads/lineage-24.0" groups="local::lilac"/>
-  <project name="justinlin099/android_device_sony_yoshino-common" path="device/sony/yoshino-common" revision="6ba03cc54e0ef760a20deec8fb7688186b678d42" upstream="refs/heads/lineage-24.0" groups="local::lilac"/>
+  <project name="justinlin099/android_device_sony_lilac" path="device/sony/lilac" revision="a1bab43411b914e7aacb42fef5883f33ed2f43ca" upstream="refs/heads/lineage-24.0" groups="local::lilac"/>
+  <project name="justinlin099/android_device_sony_yoshino-common" path="device/sony/yoshino-common" revision="1663001f764265ec45bc378f039577090034fd45" upstream="refs/heads/lineage-24.0" groups="local::lilac"/>
   <project name="justinlin099/android_kernel_sony_msm8998" path="kernel/sony/msm8998" revision="3e4700824669975ee792fe865f3a7e1766df302d" upstream="refs/heads/lineage-24.0" groups="local::lilac"/>
   <project name="justinlin099/android_packages_modules_Connectivity_lilac" path="packages/modules/Connectivity" revision="e608c7ca4683f8f777b021faecf9f9ec847500ad" upstream="refs/heads/lineage-24.0" groups="local::lilac,pdk-cw-fs,pdk-fs"/>
   <project name="justinlin099/android_system_core_lilac" path="system/core" revision="1e9c05d65f1f4a5c9d3279bb5ade63ad769204a8" upstream="refs/heads/lineage-24.0" groups="local::lilac,pdk"/>

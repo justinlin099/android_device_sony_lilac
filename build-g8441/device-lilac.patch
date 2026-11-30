@@ -17,20 +17,11 @@ diff --git a/BoardConfig.mk b/BoardConfig.mk
 +    VENDOR_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)
  endif
  
-diff --git a/Android.mk b/Android.mk
---- a/Android.mk
-+++ b/Android.mk
-@@ -37,4 +37,4 @@
- 
- ifneq ($(filter lilac, $(TARGET_DEVICE)),)
--include $(call all-subdir-makefiles,$(LOCAL_PATH))
-+include $(call all-makefiles-under,$(LOCAL_PATH))
- endif
 diff --git a/lineage_lilac.mk b/lineage_lilac.mk
 --- a/lineage_lilac.mk
 +++ b/lineage_lilac.mk
-@@ -21,4 +21,8 @@
- ### LINEAGE
+@@ -23,4 +23,8 @@
+ TARGET_INCLUDE_LIVE_WALLPAPERS ?= false
  $(call inherit-product, vendor/lineage/config/common_full_phone.mk)
  
 +ifeq ($(WITH_GMS),true)
