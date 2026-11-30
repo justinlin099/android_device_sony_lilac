@@ -24,6 +24,9 @@ PRODUCT_PLATFORM := yoshino
 # The Yoshino vendor stack exposes a HIDL gralloc 2.1 mapper.
 $(call soong_config_set_bool,libui,legacy_gralloc,true)
 
+# The pinned Rust LLVM crashes in ThinLTO while linking these arm64 modules.
+$(call soong_config_set,lilac,rust_thinlto_exclusions,hidservice libinput)
+
 ### BOOTLOADER
 ifeq ($(TARGET_PRODUCT),lineage_lilac_dcm)
     TARGET_BOOTLOADER_BOARD_NAME := SO-02K
