@@ -41,9 +41,8 @@ else
     TARGET_KERNEL_CONFIG := lineage-msm8998-yoshino-lilac_defconfig
 endif
 
-ifeq ($(TARGET_PRODUCT),lineage_lilac)
-    # Keep the ramdisk beyond the arm64 kernel image reservation when
-    # starting the kernel through the bootloader's temporary boot path.
+ifneq ($(filter lineage_lilac lineage_lilac_dcm,$(TARGET_PRODUCT)),)
+    # Keep the ramdisk beyond the arm64 kernel image reservation.
     BOARD_MKBOOTIMG_ARGS += --ramdisk_offset 0x04000000
 endif
 
