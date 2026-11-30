@@ -1,3 +1,4 @@
-# Keep serial number access in init. Consumers only need the compatibility flag.
-on early-init && property:ro.boot.serialno=BH906Q2D9E
+# Select the G8441 network programs on the Xperia XZ1 Compact with MSM8998.
+# The loader also checks the running kernel and validates the BPF maps.
+on early-init && property:ro.boot.hardware=lilac && property:ro.product.vendor.model=G8441 && property:ro.board.platform=msm8998
     setprop ro.lilac.legacy_bpf_compat true
