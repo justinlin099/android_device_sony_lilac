@@ -1,3 +1,4 @@
-# Keep serial number access in init. Consumers only need the compatibility flag.
-on early-init && property:ro.boot.serialno=BH906Q2D9E
+# Both lilac products use the legacy loader with the 4.4 kernel.
+# The loader checks the live kernel and validates actual BPF objects.
+on early-init && property:ro.product.device=lilac && property:ro.bpf.kver_override=4.9.0
     setprop ro.lilac.legacy_bpf_compat true
