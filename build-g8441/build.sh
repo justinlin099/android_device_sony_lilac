@@ -60,6 +60,9 @@ done
 
 apply_patch "$device" "$recipe/device-lilac.patch"
 apply_patch "$device" "$recipe/lilac-call-volume-acdb.patch"
+apply_patch "$device" "$recipe/lilac-app-selection.patch"
+apply_patch packages/apps/Dialer "$recipe/lilac-hide-stock-dialer.patch"
+apply_patch frameworks/opt/telephony "$recipe/../patches/telephony/lilac-ims-ringback.patch"
 apply_patch device/sony/yoshino-common "$recipe/yoshino-ion.patch"
 apply_patch vendor/gapps "$recipe/mindthegapps.patch"
 apply_patch system/vold "$recipe/vold-legacy-fscrypt.patch"
@@ -79,6 +82,7 @@ if ! { source build/envsetup.sh && lunch lineage_lilac cp2a user; }; then
 fi
 set -o pipefail
 test "$TARGET_PRODUCT/$TARGET_RELEASE/$TARGET_BUILD_VARIANT" = lineage_lilac/cp2a/user
+m installclean
 parameters="$ANDROID_PRODUCT_OUT/g8441-build-parameters.txt"
 mkdir -p "$ANDROID_PRODUCT_OUT"
 build/soong/soong_ui.bash --dumpvars-mode \
@@ -97,6 +101,31 @@ test -s "$headers/usr/include/linux/msm_mdp.h"
 test -s "$headers/usr/include/media/msm_vidc.h"
 m -j"$JOBS" bacon recoveryimage
 product="$ANDROID_PRODUCT_OUT"
+installed_apks=$(find "$product/system" -type f -name '*.apk' -printf '%f\n')
+excluded_apks='(AlarmClock|Browser2|Contacts|DeskClock|DeskClockWidgetColorFix|Eleven|Etar|Gallery2|Glimpse|GlimpseFrameworksBaseOverlay|Jelly|Messaging|Music|Twelve)\.apk'
+if grep -xiE "$excluded_apks" <<< "$installed_apks"; then
+    printf '%s\n' 'An excluded stock app is still present in the product.' >&2
+    exit 1
+fi
+
+aapt2="$OUT_DIR/host/linux-x86/bin/aapt2"
+dialer="$product/system/product/priv-app/Dialer/Dialer.apk"
+documents="$product/system/priv-app/DocumentsUI/DocumentsUI.apk"
+"$aapt2" dump packagename "$dialer" | grep -Fx com.android.dialer
+"$aapt2" dump packagename "$documents" | grep -Fx com.android.documentsui
+dialer_badging=$("$aapt2" dump badging "$dialer")
+if grep -q '^launchable-activity:' <<< "$dialer_badging"; then
+    printf '%s\n' 'The platform Dialer still has a launcher activity.' >&2
+    exit 1
+fi
+dialer_manifest=$("$aapt2" dump xmltree --file AndroidManifest.xml "$dialer")
+grep -Fq android.intent.action.DIAL <<< "$dialer_manifest"
+grep -Fq android.telecom.InCallService <<< "$dialer_manifest"
+documents_manifest=$("$aapt2" dump xmltree --file AndroidManifest.xml "$documents")
+grep -Fq android.intent.action.OPEN_DOCUMENT <<< "$documents_manifest"
+cmp "$device/config/lilac-app-selection.xml" \
+    "$product/system/product/etc/sysconfig/lilac-app-selection.xml"
+
 vendor_policy="$product/vendor/etc/selinux/vendor_sepolicy.cil"
 grep -Fx '(allow hal_audio_default ion_device_202604 (chr_file (ioctl read open)))' "$vendor_policy"
 grep -Fx '(allowx hal_audio_default ion_device_202604 (ioctl chr_file ((range 0x4900 0x4901) 0x4904)))' "$vendor_policy"
