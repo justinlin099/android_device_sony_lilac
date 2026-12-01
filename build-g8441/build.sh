@@ -59,6 +59,7 @@ for commit in 6b4a15277025b34735e2e32ca801ff21b3093e01 \
 done
 
 apply_patch "$device" "$recipe/device-lilac.patch"
+apply_patch "$device" "$recipe/lilac-call-volume-acdb.patch"
 apply_patch device/sony/yoshino-common "$recipe/yoshino-ion.patch"
 apply_patch vendor/gapps "$recipe/mindthegapps.patch"
 apply_patch system/vold "$recipe/vold-legacy-fscrypt.patch"
@@ -96,6 +97,9 @@ test -s "$headers/usr/include/linux/msm_mdp.h"
 test -s "$headers/usr/include/media/msm_vidc.h"
 m -j"$JOBS" bacon recoveryimage
 product="$ANDROID_PRODUCT_OUT"
+vendor_policy="$product/vendor/etc/selinux/vendor_sepolicy.cil"
+grep -Fx '(allow hal_audio_default ion_device_202604 (chr_file (ioctl read open)))' "$vendor_policy"
+grep -Fx '(allowx hal_audio_default ion_device_202604 (ioctl chr_file ((range 0x4900 0x4901) 0x4904)))' "$vendor_policy"
 for prop in ro.lineage.version ro.lineage.display.version; do
     grep -Fx "$prop=$settings_version" "$product/system/product/etc/build.prop"
 done

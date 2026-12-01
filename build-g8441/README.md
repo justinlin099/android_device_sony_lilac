@@ -6,14 +6,15 @@ This recipe builds an unofficial Android 17 (`cp2a`) full OTA, boot image and re
 
 Keep the checkout containing this recipe outside the Android source directory. The following commands run as a regular user with a writable home and configured Git identity. The tested Linux x86-64 build environment is the image `docker.io/lineageos4microg/docker-lineage-cicd@sha256:b14f5e7d112554033b6debc68dd604f4e10563b59f97227fc83c5ea60db586dc`. It provides Repo, Git LFS, Python 3.12, GNU build tools, unzip and debugfs.
 
-Run these commands from the root of the device repository.
+Run these commands from the device repository with this recipe checked out. They select the Android incremental, Android build timestamp and parallelism of the tested audio update. For a new build, omit `BUILD_NUMBER` and `BUILD_DATETIME` to use the normal build defaults.
 
 ```sh
 recipe="$(pwd -P)/build-g8441"
 mkdir -p "$HOME/g8441-build/src"
 cd "$HOME/g8441-build/src"
 bash "$recipe/sync.sh"
-bash "$recipe/build.sh"
+BUILD_NUMBER=1796136056 BUILD_DATETIME=1796136358 JOBS=8 GOMAXPROCS=8 \
+    SOONG_GO_MEMORY_LIMIT_GIB=36 bash "$recipe/build.sh"
 ```
 
 The clean cluster build of `1795955441` started with an empty `src` on a 320 GiB volume for sources, toolchains, intermediates and system-image verification. Both scripts default to six parallel jobs. Set `SYNC_JOBS` and `JOBS` separately to adjust them. The toolchains live in `../toolchains` and the Android output under `out/user`. A failed download can be retried with the same command. After a successful sync, rerun `build.sh` to resume an interrupted build.
@@ -24,7 +25,9 @@ The Soong graph generator starts with an empty environment. The host-side launch
 
 `manifest.xml` pins the 1,247 projects used for the G8441 build. At the start of each build, the recipe compares every `justinlin099` checkout with its live upstream branch and records both revisions in the log and in `g8441-build-parameters.txt`. Git LFS supplies the public vendor prebuilts. The kernel gitlink pins KernelSU-Next to `465490a26667`. The build selects Clang `r536225` and the pinned ARM and AArch64 cross-compilers.
 
-The device base is `a1bab43411b9`. It supplies the GApps-specific ION policy and includes the device subdirectories in the Android build. The recipe applies two additional device fixes. [G8441 BPF profile](https://github.com/justinlin099/android_device_sony_lilac/pull/1) · [KernelSU compiler flags](https://github.com/justinlin099/android_device_sony_lilac/pull/3)
+The device base is `a1bab43411b9`. It supplies the GApps-specific ION policy and includes the device subdirectories in the Android build. The recipe applies the G8441 BPF profile, KernelSU compiler flags and Sony voice calibration fix. [BPF PR #1](https://github.com/justinlin099/android_device_sony_lilac/pull/1) · [KernelSU PR #3](https://github.com/justinlin099/android_device_sony_lilac/pull/3) · [Audio PR #6 at `2e2d590`](https://github.com/justinlin099/android_device_sony_lilac/commit/2e2d59008fa5acf90a0243e6ec37506c95b46c68)
+
+`build.sh` applies the bundled `lilac-call-volume-acdb.patch` to the pinned device checkout. This lets Sony's 32-bit ACDB loader in `hal_audio_default` open `/dev/ion` read-only and use `ION_IOC_ALLOC`, `ION_IOC_FREE` and `ION_IOC_SHARE` for voice calibration. After the build the script checks both rules in the generated vendor SELinux policy.
 
 | Project | Changes applied by this recipe |
 | --- | --- |
@@ -42,9 +45,15 @@ Android version settings on the G8441 show `24.0-YYYYMMDD` using the UTC build d
 
 The verification step reads the ext4 system and the kernel from the resulting OTA. It checks the G8441 block-OTA target, `ro.build.type=user`, `ro.debuggable=0`, the BPF init file, the legacy vold symbols, the Play Store, Google Services Framework, Google Setup Wizard and Play services. The APK and both XML payloads must match the pinned MindTheGapps files byte for byte. The embedded kernel must enable KernelSU, SELinux, ION import and the legacy encryption support. The OTA's boot image must match the packaged boot image.
 
+## Reference build 1796136056
+
+The 2026-12-01 cluster build reused the source and output from the previous reference build and added the bundled audio patch. All seven maintainer revisions matched the pinned manifest at build time. The tested OTA was `lineage-24.0-20261201-UNOFFICIAL-GMS-KSU-lilac.zip`, SHA-256 `b6782cb9d6b275dd256c5f71f76301acad9e85a898af8ad3373d77749eb1c950`. The SHA-256 of `/vendor/etc/selinux/precompiled_sepolicy` in this OTA was `7d53cc09a1c9939da20933792e09998ba4c3b6121cc33d3f89bdfb8a67038f29`. LineageOS uses the build host's UTC date for the ZIP name, and the kernel records the build host and time. A later compilation can therefore produce a different filename and OTA digest.
+
+A physical G8441 updated from `1796060223` with user data preserved. SELinux was enforcing and the loader logged `ACDB -> init done!`. On a VoLTE earpiece call that still negotiated EVS-SWB (HD+), the listener heard the previously distorted voice clearly. The tester also confirmed that adjusting the in-call volume produced an audible change. [G8441 device test in PR #6](https://github.com/justinlin099/android_device_sony_lilac/pull/6)
+
 ## Reference build 1796060223
 
-The 2026-11-30 cluster build updated the Lilac and Yoshino checkouts and reused the existing output directory. To select the same Android incremental and parallelism after the sync step, run the following command from the Android source directory.
+The 2026-11-30 cluster build updated the Lilac and Yoshino checkouts and reused the existing output directory. To reproduce that earlier build, use its recipe in a separate clean Android source directory. Set `recipe` to the `build-g8441` directory at that revision, run its sync step and then use the command below. [Recipe for 1796060223 at `8db366a`](https://github.com/drstoehr/android_device_sony_lilac/tree/8db366a300d16361df2f9a582d740dbd17b189a5/build-g8441)
 
 ```sh
 BUILD_NUMBER=1796060223 JOBS=8 GOMAXPROCS=8 SOONG_GO_MEMORY_LIMIT_GIB=36 bash "$recipe/build.sh"
