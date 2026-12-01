@@ -1,0 +1,84 @@
+diff --git a/src/java/com/android/internal/telephony/data/PhoneSwitcher.java b/src/java/com/android/internal/telephony/data/PhoneSwitcher.java
+index 6d2e77d643659465a33645bb84126d973a80ca6d..c984cdc4e6c777392347db4b0a8f902ddea4a5bc 100644
+--- a/src/java/com/android/internal/telephony/data/PhoneSwitcher.java
++++ b/src/java/com/android/internal/telephony/data/PhoneSwitcher.java
+@@ -276,6 +276,7 @@ public class PhoneSwitcher extends Handler {
+     // Subscription ID corresponds to mPreferredDataPhoneId.
+     protected WatchedInt mPreferredDataSubId = new WatchedInt(
+             SubscriptionManager.INVALID_SUBSCRIPTION_ID);
++    private int mLastNotifiedDataSubId = SubscriptionManager.INVALID_SUBSCRIPTION_ID;
+ 
+     // If non-null, An emergency call is about to be started, is ongoing, or has just ended and we
+     // are overriding the DDS.
+@@ -1299,9 +1300,16 @@ public class PhoneSwitcher extends Handler {
+ 
+         Message message = Message.obtain(this, EVENT_MODEM_COMMAND_DONE, phoneId);
+         if (mHalCommandToUse == HAL_COMMAND_ALLOW_DATA || mHalCommandToUse == HAL_COMMAND_UNKNOWN) {
+-            // Skip ALLOW_DATA for single SIM device
+             if (mActiveModemCount > 1) {
+                 PhoneFactory.getPhone(phoneId).mCi.setDataAllowed(isPhoneActive(phoneId), message);
++            } else if (mHalCommandToUse == HAL_COMMAND_ALLOW_DATA
++                    && phoneId == mPreferredDataPhoneId && isPhoneActive(phoneId)) {
++                // A single modem skips ALLOW_DATA. No reply will publish the selected subscription.
++                final int subId = mPreferredDataSubId.get();
++                if (SubscriptionManager.isUsableSubIdValue(subId)
++                        && subId != mLastNotifiedDataSubId) {
++                    notifyPreferredDataSubIdChanged();
++                }
+             }
+         } else if (phoneId == mPreferredDataPhoneId) {
+             // Only setPreferredDataModem if the phoneId equals to current mPreferredDataPhoneId
+@@ -1823,8 +1831,10 @@ public class PhoneSwitcher extends Handler {
+     protected void notifyPreferredDataSubIdChanged() {
+         TelephonyRegistryManager telephonyRegistryManager = (TelephonyRegistryManager) mContext
+                 .getSystemService(Context.TELEPHONY_REGISTRY_SERVICE);
+-        logl("notifyPreferredDataSubIdChanged to " + mPreferredDataSubId.get());
+-        telephonyRegistryManager.notifyActiveDataSubIdChanged(mPreferredDataSubId.get());
++        final int subId = mPreferredDataSubId.get();
++        logl("notifyPreferredDataSubIdChanged to " + subId);
++        telephonyRegistryManager.notifyActiveDataSubIdChanged(subId);
++        mLastNotifiedDataSubId = subId;
+     }
+ 
+     /**
+diff --git a/tests/telephonytests/src/com/android/internal/telephony/data/PhoneSwitcherTest.java b/tests/telephonytests/src/com/android/internal/telephony/data/PhoneSwitcherTest.java
+index 0ebb1f3d16bdacde03edf492bcba9a9679ac5a1d..f3fdd79c26e34f754423fe54d5a54584d4f0afb4 100644
+--- a/tests/telephonytests/src/com/android/internal/telephony/data/PhoneSwitcherTest.java
++++ b/tests/telephonytests/src/com/android/internal/telephony/data/PhoneSwitcherTest.java
+@@ -604,6 +604,36 @@ public class PhoneSwitcherTest extends TelephonyTest {
+         verify(mMockRadioConfig).setPreferredDataModem(eq(0), any());
+     }
+ 
++    @Test
++    public void testSingleModemAllowDataFallbackPublishesActiveSub() throws Exception {
++        doReturn(true).when(mMockRadioConfig).isSetPreferredDataCommandSupported();
++        mActiveModemCount = 1;
++        initialize();
++
++        // Make the SIM visible before the default data subscription is selected.
++        setSlotIndexToSubId(0, 1);
++        mSubChangedListener.onSubscriptionsChanged();
++        processAllMessages();
++        clearInvocations(mMockRadioConfig, mTelephonyRegistryManager, mCommandsInterface0);
++
++        setDefaultDataSubId(1);
++        ArgumentCaptor<Message> command = ArgumentCaptor.forClass(Message.class);
++        verify(mMockRadioConfig).setPreferredDataModem(eq(0), command.capture());
++        verify(mTelephonyRegistryManager, never()).notifyActiveDataSubIdChanged(1);
++
++        Message response = command.getValue();
++        AsyncResult.forMessage(response, null,
++                new CommandException(CommandException.Error.RADIO_NOT_AVAILABLE));
++        response.sendToTarget();
++        processAllMessages();
++        verify(mTelephonyRegistryManager).notifyActiveDataSubIdChanged(1);
++
++        mPhoneSwitcherUT.onRadioCapChanged(0);
++        processAllMessages();
++        verify(mTelephonyRegistryManager, times(1)).notifyActiveDataSubIdChanged(1);
++        verify(mCommandsInterface0, never()).setDataAllowed(anyBoolean(), any());
++    }
++
+     @Test
+     public void testSetPreferredDataWithValidation() throws Exception {
+         doReturn(true).when(mMockRadioConfig).isSetPreferredDataCommandSupported();
