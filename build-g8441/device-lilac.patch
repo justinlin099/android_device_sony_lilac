@@ -1,0 +1,31 @@
+diff --git a/BoardConfig.mk b/BoardConfig.mk
+--- a/BoardConfig.mk
++++ b/BoardConfig.mk
+@@ -15,3 +15,8 @@
+ 
+ ### INHERIT FROM YOSHINO-COMMON
++ifeq ($(TARGET_PRODUCT),lineage_lilac)
++    TARGET_KERNEL_CLANG_PATH := $(abspath ../toolchains/clang/clang-r536225)
++    YOSHINO_KERNEL_ARM32_PREFIX := $(abspath ../toolchains/arm/bin)/arm-linux-androidkernel-
++    YOSHINO_KERNEL_ARM64_PREFIX := $(abspath ../toolchains/arm64/bin)/aarch64-linux-android-
++endif
+ include device/sony/yoshino-common/BoardConfigPlatform.mk
+@@ -34,5 +39,6 @@
+     TARGET_BOOTLOADER_BOARD_NAME := SO-02K
+ else
+     TARGET_BOOTLOADER_BOARD_NAME := G8441
++    VENDOR_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)
+ endif
+ 
+diff --git a/lineage_lilac.mk b/lineage_lilac.mk
+--- a/lineage_lilac.mk
++++ b/lineage_lilac.mk
+@@ -23,4 +23,8 @@
+ TARGET_INCLUDE_LIVE_WALLPAPERS ?= false
+ $(call inherit-product, vendor/lineage/config/common_full_phone.mk)
+ 
++ifeq ($(WITH_GMS),true)
++$(call inherit-product, vendor/gapps/arm64/arm64-vendor.mk)
++endif
++
+ ## Device identifier. This must come after all inclusions

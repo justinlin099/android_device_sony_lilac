@@ -1,0 +1,20 @@
+diff --git a/config/version.mk b/config/version.mk
+--- a/config/version.mk
++++ b/config/version.mk
+@@ -37,9 +37,14 @@ LINEAGE_VERSION := $(PRODUCT_VERSION_MAJOR).$(PRODUCT_VERSION_MINOR)-$(LINEAGE_VERSION_SUFFIX)
+ # Display version
+-LINEAGE_DISPLAY_VERSION := $(PRODUCT_VERSION_MAJOR)-$(LINEAGE_VERSION_SUFFIX)
++ifeq ($(TARGET_PRODUCT),lineage_lilac)
++    LINEAGE_DISPLAY_VERSION := $(PRODUCT_VERSION_MAJOR).$(PRODUCT_VERSION_MINOR)-$(firstword $(subst _, ,$(LINEAGE_BUILD_DATE)))
++    PRODUCT_PRODUCT_PROPERTIES += ro.lineage.version=$(LINEAGE_DISPLAY_VERSION)
++else
++    LINEAGE_DISPLAY_VERSION := $(PRODUCT_VERSION_MAJOR)-$(LINEAGE_VERSION_SUFFIX)
++    PRODUCT_PRODUCT_PROPERTIES += ro.lineage.version=$(LINEAGE_VERSION)
++endif
+ 
+ # LineageOS version properties
+ PRODUCT_PRODUCT_PROPERTIES += \
+-    ro.lineage.version=$(LINEAGE_VERSION) \
+     ro.lineage.display.version=$(LINEAGE_DISPLAY_VERSION) \
+     ro.lineage.build.version=$(PRODUCT_VERSION_MAJOR).$(PRODUCT_VERSION_MINOR) \
+     ro.lineage.releasetype=$(LINEAGE_BUILDTYPE)

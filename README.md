@@ -1,6 +1,9 @@
 Device configuration for Sony Xperia XZ1 Compact (lilac)
 ========================================================
 
+For the international G8441, a [LineageOS 24 build recipe](build-g8441/README.md)
+builds the Android 17 `user` variant with MindTheGapps and KernelSU-Next.
+
 Description
 -----------
 

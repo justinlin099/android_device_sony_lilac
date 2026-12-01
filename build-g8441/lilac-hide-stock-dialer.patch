@@ -1,0 +1,12 @@
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index 6c40f9e..d9c91f7 100644
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -358,7 +358,6 @@
+                 <action android:name="android.intent.action.MAIN" />
+ 
+                 <category android:name="android.intent.category.DEFAULT" />
+-                <category android:name="android.intent.category.LAUNCHER" />
+                 <category android:name="android.intent.category.BROWSABLE" />
+             </intent-filter>
+             <intent-filter>

@@ -1,0 +1,12 @@
+diff --git a/Android.bp b/Android.bp
+--- a/Android.bp
++++ b/Android.bp
+@@ -7,4 +7,8 @@
+ cc_binary {
+     name: "android.hardware.power-service-qti",
++    enabled: select(soong_config_variable("qtipower", "disable_default_service"), {
++        true: false,
++        default: true,
++    }),
+     defaults: [
+         "android.hardware.power-ndk_shared",

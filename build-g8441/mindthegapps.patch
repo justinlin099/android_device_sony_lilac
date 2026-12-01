@@ -1,0 +1,89 @@
+diff --git a/arm64/arm64-vendor.mk b/arm64/arm64-vendor.mk
+--- a/arm64/arm64-vendor.mk
++++ b/arm64/arm64-vendor.mk
+@@ -8,5 +8,10 @@
+     FamilyLinkParentalControls \
+     Phonesky \
+-    libjni_latinimegoogle \
+-    com.google.android.gmssystem.prodvic
++    libjni_latinimegoogle
++
++ifeq ($(TARGET_PRODUCT),lineage_lilac)
++PRODUCT_PACKAGES += LilacGooglePlayServices
++else
++PRODUCT_PACKAGES += com.google.android.gmssystem.prodvic
++endif
+ 
+diff --git a/common/common-vendor.mk b/common/common-vendor.mk
+--- a/common/common-vendor.mk
++++ b/common/common-vendor.mk
+@@ -14,5 +14,4 @@
+     PrebuiltExchange3Google \
+     com.google.android.dialer.support \
+-    allowed_apex_com.google.android.gmssystem.xml \
+     com.google.android.dialer.support.xml \
+     d2d_cable_migration_feature.xml \
+@@ -22,4 +21,8 @@
+     privapp-permissions-google-product.xml \
+     privapp-permissions-google-system_ext.xml
+ 
++ifneq ($(TARGET_PRODUCT),lineage_lilac)
++PRODUCT_PACKAGES += allowed_apex_com.google.android.gmssystem.xml
++endif
++
+ PRODUCT_PACKAGES += \
+diff --git a/arm64/lilac/Android.bp b/arm64/lilac/Android.bp
+new file mode 100644
+--- /dev/null
++++ b/arm64/lilac/Android.bp
+@@ -0,0 +1,50 @@
++// The G8441 kernel predates EROFS. Install the signed APK and its two
++// configuration files on product, where PackageManager can read them directly.
++genrule {
++    name: "lilac_gms_payload",
++    srcs: [":com.google.android.gmssystem.prodvic.apex-genrule"],
++    tools: ["deapexer", "debugfs_static", "fsck.erofs"],
++    out: [
++        "PrebuiltGmsCoreVic.apk",
++        "privapp_allowlist_com.google.android.gmssystem.xml",
++        "preinstalled_packages_com.google.android.gmssystem.xml",
++    ],
++    cmd: "$(location deapexer) --debugfs_path $(location debugfs_static) " +
++        "--fsckerofs_path $(location fsck.erofs) extract $(in) $(genDir)/payload && " +
++        "cp $(genDir)/payload/priv-app/PrebuiltGmsCoreVic*/PrebuiltGmsCoreVic.apk " +
++        "$(location PrebuiltGmsCoreVic.apk) && " +
++        "cp $(genDir)/payload/etc/permissions/privapp_allowlist_com.google.android.gmssystem.xml " +
++        "$(location privapp_allowlist_com.google.android.gmssystem.xml) && " +
++        "cp $(genDir)/payload/etc/sysconfig/preinstalled_packages_com.google.android.gmssystem.xml " +
++        "$(location preinstalled_packages_com.google.android.gmssystem.xml)",
++}
++
++android_app_import {
++    name: "LilacGooglePlayServices",
++    owner: "gapps",
++    apk: ":lilac_gms_payload{PrebuiltGmsCoreVic.apk}",
++    filename: "PrebuiltGmsCoreVic.apk",
++    preprocessed: true,
++    presigned: true,
++    dex_preopt: { enabled: false },
++    privileged: true,
++    product_specific: true,
++    required: [
++        "privapp_allowlist_com.google.android.gmssystem.xml",
++        "preinstalled_packages_com.google.android.gmssystem.xml",
++    ],
++}
++
++prebuilt_etc {
++    name: "privapp_allowlist_com.google.android.gmssystem.xml",
++    src: ":lilac_gms_payload{privapp_allowlist_com.google.android.gmssystem.xml}",
++    relative_install_path: "permissions",
++    product_specific: true,
++}
++
++prebuilt_etc {
++    name: "preinstalled_packages_com.google.android.gmssystem.xml",
++    src: ":lilac_gms_payload{preinstalled_packages_com.google.android.gmssystem.xml}",
++    relative_install_path: "sysconfig",
++    product_specific: true,
++}

@@ -1,0 +1,62 @@
+diff --git a/Android.mk b/Android.mk
+index 774dde5..6107b6e 100644
+--- a/Android.mk
++++ b/Android.mk
+@@ -34,6 +34,32 @@ LOCAL_LICENSE_KINDS := SPDX-license-identifier-GPL-2.0-only
+ LOCAL_LICENSE_CONDITIONS := restricted
+ LOCAL_NOTICE_FILE := kernel/sony/msm8998/COPYING
+ include $(BUILD_PREBUILT)
++
++# Keep the system file picker while omitting redundant preinstalled app UIs.
++include $(CLEAR_VARS)
++LOCAL_MODULE := lilac_app_selection
++LOCAL_MODULE_CLASS := ETC
++LOCAL_PRODUCT_MODULE := true
++LOCAL_MODULE_RELATIVE_PATH := sysconfig
++LOCAL_MODULE_STEM := lilac-app-selection.xml
++LOCAL_SRC_FILES := config/lilac-app-selection.xml
++LOCAL_LICENSE_KINDS := SPDX-license-identifier-Apache-2.0
++LOCAL_LICENSE_CONDITIONS := notice
++LOCAL_OVERRIDES_MODULES := \
++    AlarmClock \
++    Browser2 \
++    Contacts \
++    DeskClock \
++    DeskClockWidgetColorFix \
++    Etar \
++    Gallery2 \
++    Glimpse \
++    GlimpseFrameworksBaseOverlay \
++    Jelly \
++    Music \
++    Twelve \
++    messaging
++include $(BUILD_PREBUILT)
+ endif
+ 
+ ifneq ($(filter lilac, $(TARGET_DEVICE)),)
+diff --git a/config/lilac-app-selection.xml b/config/lilac-app-selection.xml
+new file mode 100644
+index 0000000..82b432a
+--- /dev/null
++++ b/config/lilac-app-selection.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<config>
++    <component-override package="com.android.documentsui">
++        <component class="com.android.documentsui.LauncherActivity" enabled="false" />
++    </component-override>
++</config>
+diff --git a/lineage_lilac.mk b/lineage_lilac.mk
+index 86db6bb..8da313f 100644
+--- a/lineage_lilac.mk
++++ b/lineage_lilac.mk
+@@ -36,6 +36,8 @@ PRODUCT_MODEL := G8441
+ # Publish version-matched kernel type data for the DMA-BUF iterator.
+ PRODUCT_PACKAGES += lilac_kernel_btf
+ 
++PRODUCT_PACKAGES += lilac_app_selection
++
+ # This early mount must run in init's system context.
+ PRODUCT_COPY_FILES += \
+     device/sony/lilac/rootdir/etc/init/lilac-aconfig.rc:$(TARGET_COPY_OUT_SYSTEM)/etc/init/lilac-aconfig.rc
