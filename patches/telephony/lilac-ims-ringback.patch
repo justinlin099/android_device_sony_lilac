@@ -1,0 +1,19 @@
+diff --git a/src/java/com/android/internal/telephony/imsphone/ImsPhoneCallTracker.java b/src/java/com/android/internal/telephony/imsphone/ImsPhoneCallTracker.java
+index 9a33237..780aa25 100644
+--- a/src/java/com/android/internal/telephony/imsphone/ImsPhoneCallTracker.java
++++ b/src/java/com/android/internal/telephony/imsphone/ImsPhoneCallTracker.java
+@@ -3137,9 +3137,11 @@ public class ImsPhoneCallTracker extends CallTracker implements ImsPullCall {
+         if (ignoreState) {
+             conn.updateAddressDisplay(imsCall);
+             conn.updateExtras(imsCall);
+-            // Some devices will change the audio direction between major call state changes, so we
+-            // need to check whether to start or stop ringback
+-            conn.maybeChangeRingbackState();
++            // On lilac, the legacy IMS service reports ringback start and stop via
++            // onCallProgressing. Profile-only updates can overwrite that audio direction.
++            if (!"lilac".equals(Build.DEVICE) || state != ImsPhoneCall.State.ALERTING) {
++                conn.maybeChangeRingbackState();
++            }
+ 
+             maybeSetVideoCallProvider(conn, imsCall);
+             // Update IMS call status if the call attributes are changed - i.e. call network type.
