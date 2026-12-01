@@ -1,0 +1,4 @@
+# Sony's ACDB loader opens /dev/ion read-only to load voice calibration.
+# The 32-bit loader uses ION_IOC_ALLOC, ION_IOC_FREE and ION_IOC_SHARE.
+allow hal_audio_default ion_device:chr_file { open read ioctl };
+allowxperm hal_audio_default ion_device:chr_file ioctl { 0x4900 0x4901 0x4904 };
