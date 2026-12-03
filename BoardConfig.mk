@@ -79,10 +79,11 @@ ifeq ($(WITH_SELINUX_COLLECT),true)
 	TARGET_SYSTEM_PROP += $(DEVICE_PATH)/selinux_collect.prop
 endif
 
-# KernelSU Next Implementation
+# KernelSU defaults to enabled upstream, so select the Kconfig explicitly.
 ifeq ($(WITH_KSU),true)
-	TARGET_KERNEL_ADDITIONAL_FLAGS += \
-		CONFIG_KSU=y
+    TARGET_KERNEL_CONFIG_EXT += $(DEVICE_PATH)/configs/kernel/ksu.config
+else
+    TARGET_KERNEL_CONFIG_EXT += $(DEVICE_PATH)/configs/kernel/nonksu.config
 endif
 
 # The 4.4 module signing tool needs OpenSSL CMS for SHA-512 signatures.
