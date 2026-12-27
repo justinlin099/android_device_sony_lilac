@@ -1,36 +1,33 @@
 type lilac_ion_import_device, dev_type;
 
-# The kernel endpoint validates existing dma-buf fds and accepts only import/free.
-# HWUI also runs in dedicated processes for Bluetooth OPP, MediaProvider
-# and webcam preview. Legacy privileged apps use priv_app_36 even without GMS.
-# Post-install microG uses gmscore_app on builds without bundled GMS too.
-allow {
+# Legacy Adreno imports existing dma-bufs during HWUI initialization. Follow
+# SDK splits of the app families, plus UI processes with dedicated domains.
+# The unsuffixed platform_app and priv_app already use ion_device directly.
+define(`lilac_ion_import_clients', `{
+    untrusted_app_all
+    platform_app_all -platform_app
+    priv_app_all -priv_app
     bluetooth
     cameraserver
     device_as_webcam
     gmscore_app
-    untrusted_app_all
-    permissioncontroller_app
     mediaprovider
     mediaprovider_app
-    platform_app_36
-    priv_app_36
-    radio
-    updater_app
-    shell
-} lilac_ion_import_device:chr_file { getattr open read ioctl };
-allowxperm {
-    bluetooth
-    cameraserver
-    device_as_webcam
-    gmscore_app
-    untrusted_app_all
+    mediashell_app
+    nfc
     permissioncontroller_app
-    mediaprovider
-    mediaprovider_app
-    platform_app_36
-    priv_app_36
     radio
-    updater_app
     shell
-} lilac_ion_import_device:chr_file ioctl { 0x4901 0x4905 };
+    traceur_app
+    updater_app
+    -isolated_app_all
+    -sdk_sandbox_all
+    -ephemeral_app
+    -pcc_component
+}')
+
+# ION_IOC_FREE and ION_IOC_IMPORT only. Keep allocation and mapping out.
+allow lilac_ion_import_clients lilac_ion_import_device:chr_file { getattr open read ioctl };
+allowxperm lilac_ion_import_clients lilac_ion_import_device:chr_file ioctl { 0x4901 0x4905 };
+neverallow { isolated_app_all sdk_sandbox_all ephemeral_app pcc_component } lilac_ion_import_device:chr_file { open read ioctl };
+undefine(`lilac_ion_import_clients')
