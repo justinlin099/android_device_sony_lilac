@@ -26,8 +26,8 @@ define(`lilac_ion_import_clients', `{
     -pcc_component
 }')
 
-# ION_IOC_FREE and ION_IOC_IMPORT only. Keep allocation and mapping out.
+# Import, free, and kernel-filtered cache sync on imported handles only.
 allow lilac_ion_import_clients lilac_ion_import_device:chr_file { getattr open read ioctl };
-allowxperm lilac_ion_import_clients lilac_ion_import_device:chr_file ioctl { 0x4901 0x4905 };
+allowxperm lilac_ion_import_clients lilac_ion_import_device:chr_file ioctl { 0x4901 0x4905 0x4906 };
 neverallow { isolated_app_all sdk_sandbox_all ephemeral_app pcc_component } lilac_ion_import_device:chr_file { open read ioctl };
 undefine(`lilac_ion_import_clients')
