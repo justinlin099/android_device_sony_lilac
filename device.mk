@@ -89,7 +89,22 @@ OVERRIDE_ENABLE_UFFD_GC := false
 PRODUCT_COPY_FILES += \
     device/sony/lilac/rootdir/etc/init.lilac-secd-override.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.lilac-secd-override.rc \
     device/sony/lilac/rootdir/etc/init.lilac-cpuset.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.lilac-cpuset.rc \
-    device/sony/lilac/rootdir/bin/init.lilac-cpuset.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.lilac-cpuset.sh
+    device/sony/lilac/rootdir/etc/init.lilac-nfc.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.lilac-nfc.rc \
+    device/sony/lilac/rootdir/bin/init.lilac-cpuset.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.lilac-cpuset.sh \
+    device/sony/lilac/rootdir/bin/init.lilac-nfc.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.lilac-nfc.sh
+
+# Unified NTT docomo SO-02K Sony CXD224x / FeliCa NFC HAL, firmware & configs
+# (selected at boot by init.lilac-nfc.sh; credit: sunplex07)
+LILAC_DCM_NFC_PATH := vendor/sony/lilac/proprietary/dcm_nfc
+PRODUCT_COPY_FILES += \
+    $(LILAC_DCM_NFC_PATH)/bin/hw/android.hardware.nfc@1.1-service:$(TARGET_COPY_OUT_VENDOR)/bin/hw/android.hardware.nfc@1.1-service.cxd \
+    $(LILAC_DCM_NFC_PATH)/firmware/cxd224x_firmware_ES1.0.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/cxd224x_firmware_ES1.0.bin \
+    $(LILAC_DCM_NFC_PATH)/firmware/cxd224x_firmware_ES1.1.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/cxd224x_firmware_ES1.1.bin \
+    $(LILAC_DCM_NFC_PATH)/etc/libnfc-cxd-224x02010010.conf:$(TARGET_COPY_OUT_VENDOR)/etc/libnfc-cxd-224x02010010.conf \
+    $(LILAC_DCM_NFC_PATH)/etc/libnfc-cxd-224x02310011.conf:$(TARGET_COPY_OUT_VENDOR)/etc/libnfc-cxd-224x02310011.conf \
+    $(LILAC_DCM_NFC_PATH)/etc/libnfc-cxd22xx.conf:$(TARGET_COPY_OUT_VENDOR)/etc/libnfc-cxd22xx.conf \
+    $(LILAC_DCM_NFC_PATH)/etc/nfc_settings.conf:$(TARGET_COPY_OUT_VENDOR)/etc/nfc_settings.conf \
+    $(LILAC_DCM_NFC_PATH)/system/etc/libnfc-nci.conf:$(TARGET_COPY_OUT_VENDOR)/etc/libnfc-nci-cxd224x.conf
 
 PRODUCT_PACKAGES += \
     DeskClockWidgetColorFix

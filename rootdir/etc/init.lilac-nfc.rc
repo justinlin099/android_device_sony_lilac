@@ -1,0 +1,38 @@
+#
+# Unified NFC controller selection for G8441 (NXP PN553) and docomo SO-02K
+# (Sony CXD224x + ROHM BD7602 FeliCa).
+#
+# Architecture inspired by sunplex07's yoshino NFC variant selector.
+#
+
+# Prevent AOSP's NXP HAL from auto-starting before init.lilac-nfc.sh loads the
+# matching kernel module for this handset.
+service vendor.nfc_hal_service /vendor/bin/hw/android.hardware.nfc@1.1-service
+    override
+    class hal
+    user nfc
+    group nfc
+    disabled
+
+# Sony CXD224x / FeliCa HAL for NTT docomo SO-02K.
+service vendor.nfc_hal_service_cxd /vendor/bin/hw/android.hardware.nfc@1.1-service.cxd
+    class hal
+    user nfc
+    group nfc
+    disabled
+
+service lilac_nfc_select /vendor/bin/init.lilac-nfc.sh
+    class core
+    user root
+    group root
+    oneshot
+    disabled
+
+on boot
+    start lilac_nfc_select
+
+on property:vendor.nfc.variant=nxp
+    start vendor.nfc_hal_service
+
+on property:vendor.nfc.variant=felica
+    start vendor.nfc_hal_service_cxd
