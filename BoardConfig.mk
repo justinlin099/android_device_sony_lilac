@@ -92,3 +92,7 @@ TARGET_KERNEL_ADDITIONAL_FLAGS += KBUILD_SIGN_FILE_HOSTCC=/usr/bin/cc
 ifneq ($(filter lineage_lilac lineage_lilac_dcm,$(TARGET_PRODUCT)),)
     TARGET_KERNEL_ADDITIONAL_FLAGS += PAHOLE=$(abspath prebuilts/kernel-build-tools/linux-x86/bin/pahole)
 endif
+
+ifeq ($(TARGET_PRODUCT),lineage_lilac)
+$(call soong_config_set,libinit,vendor_init_lib,//device/sony/lilac:libinit_lilac)
+endif

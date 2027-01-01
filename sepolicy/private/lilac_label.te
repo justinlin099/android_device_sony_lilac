@@ -1,0 +1,4 @@
+# Second-stage init identifies lilac before /dev is relabeled and ueventd starts.
+type lilac_label_device, dev_type;
+type_transition init tmpfs:blk_file lilac_label_device ".lilac-label";
+allow init lilac_label_device:blk_file { create unlink open read getattr };
